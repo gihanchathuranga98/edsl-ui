@@ -10,6 +10,7 @@ import { TcrService } from '../services/tcr.service';
 import { AuthContext } from '../contexts/auth.context';
 import { useParams } from 'react-router';
 import dayjs from 'dayjs';
+import { FUND_TYPES } from '../common/constants/fundTypes.const';
 
 // eslint-disable-next-line react-refresh/only-export-components
 export enum TcrStep {
@@ -134,15 +135,8 @@ const CreateTCR = () => {
             })
     }
 
-    const fetchAllFunds = () => {
-        fundService.getAllFunds()
-            .then(data => {
-                setFundData(data);
-            })
-    }
-
     useEffect(() => {
-        Promise.all([fetchStations(), fetchAllEmployees(), fetchAllFunds()])
+        Promise.all([fetchStations(), fetchAllEmployees()])
         if (tcr) {
             tcrService.fetchTcrById(tcr)
                 .then(data => {
@@ -168,10 +162,33 @@ const CreateTCR = () => {
         }
     }, [])
 
-    const handleSetCaseDetails = (data) => {
+    const handleSetCaseDetails = async (data: any) => {
         if (isNaN(data.totalCaseAmount)) {
             showAlert.error("Please enter a valid amount");
+            return;
         }
+
+        let funds;
+        try {
+            funds = await fundService.getAllFunds();
+            if (!Array.isArray(funds)) {
+                throw new Error('Invalid fund response');
+            }
+        } catch {
+            showAlert.error('Unable to load fund shares. Please try again.');
+            return;
+        }
+
+        const missingFunds = FUND_TYPES.filter(({ key }) =>
+            key !== 'SPECIAL_FUND' && key !== 'CONSOLIDATED_FUND' &&
+            !funds.some(fund => fund?.fundType === key && fund.fundShare != null)
+        );
+        if (missingFunds.length > 0) {
+            showAlert.error(`Configure these fund shares in Fund Breakdown before continuing: ${missingFunds.map(fund => fund.value).join(', ')}.`);
+            return;
+        }
+
+        setFundData(funds);
         setCaseDetails(data);
         setStep(TcrStep.OFFICER_DETAILS);
     }

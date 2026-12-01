@@ -5,13 +5,21 @@ import React from 'react'
 import { TcrStep } from '../pages/createTCR'
 import { useForm } from 'antd/es/form/Form'
 
-const CaseDetailsForm = ({ caseDetails, setCaseDetails, stations }: { caseDetails: any, stations: any[], setCaseDetails: (caseDetails: any) => void }) => {
+const CaseDetailsForm = ({ caseDetails, setCaseDetails, stations }: { caseDetails: any, stations: any[], setCaseDetails: (caseDetails: any) => Promise<void> }) => {
 
     const [form] = useForm();
 
-    const handleFinish = (data: any) => {
-        setCaseDetails(data);
-        form.resetFields();
+    const [isContinuing, setIsContinuing] = React.useState(false);
+
+    const handleFinish = async (data: any) => {
+        if (isContinuing) return;
+
+        setIsContinuing(true);
+        try {
+            await setCaseDetails(data);
+        } finally {
+            setIsContinuing(false);
+        }
     }
 
     React.useEffect(() => {
@@ -66,7 +74,7 @@ const CaseDetailsForm = ({ caseDetails, setCaseDetails, stations }: { caseDetail
                             </Row>
                             <Flex justify='end' gap={10}>
                                 {/* <Button><FontAwesomeIcon icon={faFloppyDisk} />Save Draft</Button> */}
-                                <Button htmlType='submit' type='primary'>Next <FontAwesomeIcon icon={faArrowAltCircleRight} /></Button>
+                                <Button htmlType='submit' type='primary' loading={isContinuing}>Next <FontAwesomeIcon icon={faArrowAltCircleRight} /></Button>
                             </Flex>
                         </Form>
                     </div>
