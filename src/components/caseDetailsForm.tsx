@@ -5,9 +5,13 @@ import React from 'react'
 import { TcrStep } from '../pages/createTCR'
 import { useForm } from 'antd/es/form/Form'
 
-const CaseDetailsForm = ({ caseDetails, setCaseDetails, stations }: { caseDetails: any, stations: any[], setCaseDetails: (caseDetails: any) => Promise<void> }) => {
+const CaseDetailsForm = ({ caseDetails, setCaseDetails, stations, isNew }: { isNew: boolean, caseDetails: any, stations: any[], setCaseDetails: (caseDetails: any) => Promise<void> }) => {
 
     const [form] = useForm();
+
+    const leadingStation = Form.useWatch("leadingStation", form);
+    const stationCode = isNew ? stations.find(station => station.id === leadingStation)?.code : undefined;
+    const prefix = stationCode != null ? `${stationCode}/` : "";
 
     const [isContinuing, setIsContinuing] = React.useState(false);
 
@@ -16,7 +20,7 @@ const CaseDetailsForm = ({ caseDetails, setCaseDetails, stations }: { caseDetail
 
         setIsContinuing(true);
         try {
-            await setCaseDetails(data);
+            await setCaseDetails({ ...data, caseNo: prefix + data.caseNo });
         } finally {
             setIsContinuing(false);
         }
@@ -24,9 +28,14 @@ const CaseDetailsForm = ({ caseDetails, setCaseDetails, stations }: { caseDetail
 
     React.useEffect(() => {
         if (caseDetails) {
-            form.setFieldsValue(caseDetails);
+            const code = isNew ? stations.find(station => station.id === caseDetails.leadingStation)?.code : undefined;
+            const savedPrefix = `${code}/`;
+            const caseNo = code != null && caseDetails.caseNo.startsWith(savedPrefix)
+                ? caseDetails.caseNo.slice(savedPrefix.length)
+                : caseDetails.caseNo;
+            form.setFieldsValue({ ...caseDetails, caseNo });
         }
-    }, [caseDetails])
+    }, [caseDetails, form, isNew, stations])
 
     return (
         <>
@@ -41,7 +50,7 @@ const CaseDetailsForm = ({ caseDetails, setCaseDetails, stations }: { caseDetail
                                         name="caseNo"
                                         rules={[{ required: true, message: 'Please input the case number!' }]}
                                     >
-                                        <Input />
+                                        <Input prefix={prefix || undefined} />
                                     </Form.Item>
                                 </Col>
                                 <Col span={12}>

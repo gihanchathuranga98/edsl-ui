@@ -200,7 +200,7 @@ const CreateTCR = () => {
                     <Steps items={items} type='dot' current={getCurrentStep()} />
                 </div>
             </Flex>
-            {step === TcrStep.TCR_DETAILS && <CaseDetailsForm stations={stations} caseDetails={caseDetails} setCaseDetails={handleSetCaseDetails} />}
+            {step === TcrStep.TCR_DETAILS && <CaseDetailsForm isNew={!tcr} stations={stations} caseDetails={caseDetails} setCaseDetails={handleSetCaseDetails} />}
             {step === TcrStep.OFFICER_DETAILS && <OfficerDetailsForm
                 detectingOfficers={detectingOfficers}
                 setDetectingOfficers={setDetectingOfficers}
